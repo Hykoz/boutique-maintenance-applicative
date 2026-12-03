@@ -69,17 +69,34 @@ router.post('/', requireAuth, async (req, res, next) => {
 });
 
 router.post('/:id/cancel', requireAuth, async (req, res, next) => {
+  let client;
   try {
-    const result = await pool.query(
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const result = await client.query(
       "UPDATE orders SET status = 'annulee' WHERE id = $1 AND user_id = $2 AND status = 'confirmee' RETURNING id, total, status",
       [req.params.id, req.user.id]
     );
     if (result.rows.length === 0) {
+      await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Commande introuvable ou déjà annulée' });
     }
+    await client.query(
+      `UPDATE products p SET stock = p.stock + oi.total_quantity
+       FROM (
+         SELECT product_id, SUM(quantity) AS total_quantity
+         FROM order_items WHERE order_id = $1 GROUP BY product_id
+       ) oi
+       WHERE oi.product_id = p.id`,
+      [result.rows[0].id]
+    );
+    await client.query('COMMIT');
     res.json(result.rows[0]);
   } catch (err) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
     next(err);
+  } finally {
+    if (client) client.release();
   }
 });
 
