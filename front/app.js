@@ -111,7 +111,7 @@ async function panier(feedback = '') {
     <div class="totals">
       <div>Sous-total : ${totals.subtotal} €</div>
       <div>Remise : -${totals.discount} €</div>
-      <div>Livraison : ${totals.shipping} €</div>
+      <div>Livraison : ${totals.shipping === 0 ? 'offerte' : `${totals.shipping} €`}</div>
       <div class="total">Total : ${totals.total} €</div>
       <button id="order">Commander</button>
     </div>`;

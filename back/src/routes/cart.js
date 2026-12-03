@@ -3,8 +3,7 @@ const pool = require('../db');
 
 const router = express.Router();
 
-const PROMO_CODES = { BIENVENUE10: 10 };
-const SHIPPING = 4.9;
+const { computeTotals } = require('../pricing');
 
 // Calcule le détail du panier : sous-total, remise, livraison, total
 router.post('/total', async (req, res, next) => {
@@ -20,13 +19,7 @@ router.post('/total', async (req, res, next) => {
       subtotal += parseFloat(result.rows[0].price) * item.quantity;
     }
 
-    let discount = 0;
-    if (promoCode && PROMO_CODES[promoCode]) {
-      discount = subtotal * PROMO_CODES[promoCode] / 100;
-    }
-
-    const total = subtotal - discount + SHIPPING;
-    res.json({ subtotal, discount, shipping: SHIPPING, total });
+    res.json(computeTotals(subtotal, promoCode));
   } catch (err) {
     next(err);
   }

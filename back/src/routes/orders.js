@@ -4,8 +4,7 @@ const { requireAuth } = require('../auth');
 
 const router = express.Router();
 
-const PROMO_CODES = { BIENVENUE10: 10 };
-const SHIPPING = 4.9;
+const { computeTotals } = require('../pricing');
 
 router.get('/', requireAuth, async (req, res, next) => {
   try {
@@ -45,11 +44,7 @@ router.post('/', requireAuth, async (req, res, next) => {
       lines.push({ product, quantity: item.quantity });
     }
 
-    let discount = 0;
-    if (promoCode && PROMO_CODES[promoCode]) {
-      discount = subtotal * PROMO_CODES[promoCode] / 100;
-    }
-    const total = subtotal - discount + SHIPPING;
+    const { total } = computeTotals(subtotal, promoCode);
 
     const order = await pool.query(
       'INSERT INTO orders (user_id, total) VALUES ($1, $2) RETURNING id, total, status, created_at',
